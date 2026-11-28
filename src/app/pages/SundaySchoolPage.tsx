@@ -109,6 +109,7 @@ export function SundaySchoolPage() {
 
       <div className="mb-6 rounded-md border p-4" style={{ borderColor: 'var(--line)' }}>
         <h3 className="mb-2 font-bold">المراحل والفصول</h3>
+        {stages.length === 0 ? <p className="mb-2 text-sm opacity-70">لا توجد مراحل بعد. افتح «ابدأ من هنا» وضغط «جهّز تلقائيًا».</p> : null}
         {stages.map((s) => (
           <div key={s.id} className="mb-3">
             <p className="font-medium">{s.order}. {s.name}{s.isPrimary ? ' (ابتدائي — شعب ثابتة)' : ''}</p>

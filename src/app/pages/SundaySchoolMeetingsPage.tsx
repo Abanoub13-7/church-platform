@@ -219,6 +219,7 @@ export function SundaySchoolMeetingsPage() {
               </form>
             ) : null}
             {meetingList === null && classId ? <p className="mt-3 text-sm opacity-70">لا صلاحية لعرض هذا الفصل.</p> : null}
+            {meetingList && meetingList.length === 0 && classId ? <p className="mt-3 text-sm opacity-70">لا توجد اجتماعات لهذا الفصل بعد. الأمين يجهّزها من «توليد اجتماعات».</p> : null}
             {meetingList?.length ? (
               <ul className="mt-3 text-sm">
                 {meetingList.map((m) => (

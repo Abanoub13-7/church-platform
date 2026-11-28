@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ROLE_CODES } from '../../modules/identity/domain/roles.ts';
 import { useAuth } from '../AuthContext.tsx';
+import { useSetupSteps } from '../setupSteps.ts';
 import { Badge } from './formParts.tsx';
 
 interface Tile { to: string; title: string; hint: string }
@@ -8,6 +9,7 @@ interface Tile { to: string; title: string; hint: string }
 /** الرئيسية: ترحيب وبطاقات اختصار بحسب الأدوار السارية. */
 export function HomePage() {
   const { state } = useAuth();
+  const { steps } = useSetupSteps();
   if (state.phase !== 'authenticated') return null;
   const { profile } = state;
   const codes = profile.roles.map((r) => r.roleCode);
@@ -22,13 +24,11 @@ export function HomePage() {
       { to: '/sunday-school-meetings', title: 'الاجتماعات والحضور', hint: 'رصد الحضور وإتمام الاجتماع' },
       { to: '/sunday-school-followup', title: 'الافتقاد', hint: 'الغائبون المنتظرون ومتابعتهم' },
       { to: '/sunday-school-reports', title: 'التقارير', hint: 'أعداد الحضور بالفصل والخدمة' },
-      { to: '/sunday-school', title: 'مدارس الأحد', hint: 'المراحل والفصول والقيد' },
-      { to: '/persons', title: 'الأشخاص', hint: 'بيانات المخدومين والخدام' },
     );
   }
   if (gm || dStaff) tiles.push({ to: '/deacons', title: 'مدرسة الشمامسة', hint: 'السنوات والحضور والنتائج' });
-  if (gm || secretary || dManager) tiles.push({ to: '/account-requests', title: 'طلبات الحسابات', hint: 'طلب أو تنفيذ حساب خادم' });
-  if (gm) tiles.push({ to: '/assignments', title: 'التكليفات والحسابات', hint: 'تعيين الأدوار وإنشاء الحسابات' }, { to: '/backup', title: 'النسخ الاحتياطي', hint: 'نسخة مشفّرة واستعادة' });
+  if (secretary || dManager) tiles.push({ to: '/import', title: 'إضافة قائمة بالجملة', hint: 'الصق أسماء أو ارفع ملف إكسيل' });
+  if (gm) tiles.push({ to: '/starter-accounts', title: 'الحسابات', hint: 'إنشاء الحسابات وطباعة بياناتها' });
 
   return (
     <section>
@@ -41,6 +41,20 @@ export function HomePage() {
           ))}
         </div>
       </div>
+
+      {steps?.some((x) => x.state === 'todo') ? (() => {
+        const next = steps.find((x) => x.state === 'todo')!;
+        const doneCount = steps.filter((x) => x.state === 'done').length;
+        return (
+          <div className="mb-4 rounded-xl border p-4" style={{ borderColor: 'var(--accent)', background: 'var(--card)' }} data-testid="next-step">
+            <p className="text-xs font-bold" style={{ color: 'var(--accent)' }}>الخطوة التالية ({doneCount} من {steps.length} تمت)</p>
+            <p className="my-1 font-bold">{next.title}</p>
+            <p className="mb-2 text-sm" style={{ color: 'var(--muted)' }}>{next.hint}</p>
+            <Link to={next.run ? '/start' : next.to ?? '/start'} className="inline-block rounded-md px-4 py-2 font-medium text-white no-underline" style={{ background: 'var(--accent)' }}>ابدأ الآن</Link>
+            <Link to="/start" className="ms-3 text-sm">كل الخطوات</Link>
+          </div>
+        );
+      })() : null}
 
       {tiles.length > 0 ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
