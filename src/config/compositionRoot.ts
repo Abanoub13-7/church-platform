@@ -25,6 +25,7 @@ import { BackupService } from '../modules/backup/application/backupService.ts';
 import { SundaySchoolStructureService } from '../modules/sunday-school/application/structureService.ts';
 import { SundaySchoolYearService } from '../modules/sunday-school/application/academicYearService.ts';
 import { SundaySchoolEnrollmentService } from '../modules/sunday-school/application/enrollmentService.ts';
+import { OnboardingService } from '../modules/onboarding/application/onboardingService.ts';
 import { SundaySchoolMeetingService } from '../modules/sunday-school/application/meetingService.ts';
 import { SundaySchoolAttendanceService } from '../modules/sunday-school/application/attendanceService.ts';
 import { SundaySchoolReopenService } from '../modules/sunday-school/application/reopenService.ts';
@@ -67,6 +68,7 @@ export interface AppServices {
   deaconCodes: DeaconCodeService;
   sundaySchoolYears: SundaySchoolYearService;
   sundaySchoolEnrollment: SundaySchoolEnrollmentService;
+  onboarding: OnboardingService;
   close(): void;
 }
 
@@ -86,6 +88,11 @@ export function createAppServices(databaseName: string = DATABASE_NAME): AppServ
   const sundaySchoolRepos = createDexieSundaySchoolRepositories(db);
   const deaconRepos = createDexieDeaconsRepositories(db);
   const auth = new AuthService(identityDeps);
+  const persons = new PersonService(identityDeps, authorizer);
+  const roleAssignments = new RoleAssignmentService(identityDeps, authorizer);
+  const accounts = new AccountService(identityDeps, authorizer);
+  const sundaySchoolEnrollment = new SundaySchoolEnrollmentService(identityDeps, sundaySchoolRepos, authorizer);
+  const deaconRegistry = new DeaconRegistryService(identityDeps, deaconRepos, authorizer);
   return {
     settings,
     files: new FileAttachmentService(auditedDeps, new DexieFileMetadataRepository(db), new DexieFileBlobRepository(db), storageInfo),
@@ -94,9 +101,9 @@ export function createAppServices(databaseName: string = DATABASE_NAME): AppServ
     bootstrap: new BootstrapService(identityDeps),
     auth,
     authorizer,
-    persons: new PersonService(identityDeps, authorizer),
-    roleAssignments: new RoleAssignmentService(identityDeps, authorizer),
-    accounts: new AccountService(identityDeps, authorizer),
+    persons,
+    roleAssignments,
+    accounts,
     corrections: new CorrectionService(identityDeps, authorizer),
     merges: new PersonMergeService(identityDeps, authorizer),
     callingCode: new CallingCodeService(identityDeps, authorizer),
@@ -107,10 +114,11 @@ export function createAppServices(databaseName: string = DATABASE_NAME): AppServ
     sundaySchoolReports: new SundaySchoolReportService(identityDeps, sundaySchoolRepos, authorizer),
     sundaySchoolFollowUps: new SundaySchoolFollowUpService(identityDeps, sundaySchoolRepos, authorizer),
     deaconStructure: new DeaconStructureService(identityDeps, deaconRepos, authorizer),
-    deaconRegistry: new DeaconRegistryService(identityDeps, deaconRepos, authorizer),
+    deaconRegistry,
     deaconCodes: new DeaconCodeService(identityDeps, deaconRepos, authorizer),
     sundaySchoolYears: new SundaySchoolYearService(identityDeps, sundaySchoolRepos, authorizer),
-    sundaySchoolEnrollment: new SundaySchoolEnrollmentService(identityDeps, sundaySchoolRepos, authorizer),
+    sundaySchoolEnrollment,
+    onboarding: new OnboardingService({ persons, accounts, roles: roleAssignments, enrollment: sundaySchoolEnrollment, deacons: deaconRegistry }),
     backup: new BackupService({
       audited: auditedDeps, authorizer, reverifier: auth, sessions, storage: new DexieBackupStorage(db), temp: new DexieTemporaryStoreFactory(),
       storageInfo, appVersion: APP_VERSION, schemaVersion: LATEST_SCHEMA_VERSION,
