@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import qrcode from 'qrcode-generator';
 import { useServices } from '../AppProviders.tsx';
 import type { DeaconSelfView } from '../../modules/deacons/application/deaconCodeService.ts';
+import { DeaconsBrand } from './DeaconsBrand.tsx';
 import { ErrorBox, Field, inputClass } from './formParts.tsx';
 
 export function QrSvg({ text }: { text: string }) {
@@ -29,6 +30,7 @@ export function DeaconCodePage() {
   const submit = (e: FormEvent) => { e.preventDefault(); void run(code); };
   return (
     <section>
+      <DeaconsBrand size={72} className="mb-3" />
       <h2 className="mb-3 text-lg font-bold">دخول الشماس</h2>
       <ErrorBox message={error} />
       {!view ? (

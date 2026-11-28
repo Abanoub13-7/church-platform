@@ -5,6 +5,7 @@ import type { DeaconRow, DeaconYearReport } from '../../modules/deacons/applicat
 import { useServices } from '../AppProviders.tsx';
 import { useAuth, useSession } from '../AuthContext.tsx';
 import { ErrorBox, Field, inputClass } from './formParts.tsx';
+import { DeaconsBrand } from './DeaconsBrand.tsx';
 import { QrSvg } from './DeaconCodePage.tsx';
 
 const YEAR_STATUS: Record<DeaconYear['status'], string> = { preparing: 'تجهيز', active: 'نشطة', closed: 'مغلقة', archived: 'مؤرشفة' };
@@ -67,7 +68,8 @@ export function DeaconsPage() {
 
   return (
     <section>
-      <h2 className="mb-3 text-lg font-bold">مدرسة الشمامسة</h2>
+      <h2 className="mb-2 text-lg font-bold">مدرسة الشمامسة</h2>
+      <DeaconsBrand className="mb-3" />
       <ErrorBox message={error} />
       {info ? <p className="mb-3 text-sm" role="status">{info}</p> : null}
 
@@ -177,6 +179,7 @@ export function DeaconsPage() {
 
       {codeShown ? (
         <div className="mb-6 rounded-md border p-4" style={{ borderColor: 'var(--line)' }} data-testid="code-card">
+          <DeaconsBrand size={48} className="mb-2" />
           <p className="font-bold">{codeShown.name}</p>
           <p className="my-2 text-lg tracking-widest" dir="ltr">{codeShown.code}</p>
           <QrSvg text={codeShown.qr} />
@@ -211,6 +214,7 @@ export function DeaconsPage() {
           {report ? <button type="button" className={`${btn} ms-2`} onClick={() => window.print()}>طباعة / حفظ PDF</button> : null}
           {report ? (
             <div className="print-area mt-3 text-sm" data-testid="deacon-report">
+              <DeaconsBrand size={72} className="mb-3" />
               <p>الإجمالي: مقيدون {report.totals.enrolled} — حاضر {report.totals.present} — غائب {report.totals.absent} — معتذر {report.totals.apologized} — ناجح {report.totals.passed} — راسب {report.totals.failed} — معلّق {report.totals.pending}</p>
               <ul className="ms-4 list-disc">{report.classes.map((c) => <li key={c.classId}>{c.className}: مقيدون {c.enrolled}، حاضر {c.present}، غائب {c.absent}، معتذر {c.apologized}، ناجح {c.passed}، راسب {c.failed}</li>)}</ul>
             </div>
