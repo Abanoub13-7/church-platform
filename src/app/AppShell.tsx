@@ -5,17 +5,34 @@ export const LOCAL_MODE_NOTICE =
   'هذه نسخة محلية: البيانات محفوظة في هذا المتصفح على هذا الجهاز فقط، بلا مزامنة بين الأجهزة وبلا مصادقة مركزية. ' +
   'سجل النشاط المحلي لا يقاوم التلاعب خارج التطبيق، ولا يوجد نسخ احتياطي تلقائي: أنشئ نسخًا مشفّرة دورية من صفحة «النسخ الاحتياطي والاستعادة» (للمدير العام)، فمسح بيانات المتصفح يعني فقدان البيانات ما لم توجد نسخة.';
 
+function toggleMenu(open?: boolean) {
+  const el = document.documentElement;
+  el.classList.toggle('menu-open', open ?? !el.classList.contains('menu-open'));
+}
+export { toggleMenu };
+
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div dir="rtl" className="mx-auto min-h-screen max-w-3xl px-4 pb-12">
-      <header className="no-print flex items-baseline justify-between border-b py-4" style={{ borderColor: 'var(--line)' }}>
-        <h1 className="text-xl font-bold" style={{ color: 'var(--accent)' }}>منصة إدارة خدمات الكنيسة</h1>
-        <span className="text-sm opacity-70">المراحل 1–3 — الأساس والهوية والنسخ الاحتياطي</span>
+    <div dir="rtl" className="min-h-screen">
+      <header className="app-header">
+        <div className="app-header-inner">
+          <div className="brand">
+            <span className="brand-mark" aria-hidden="true">✝</span>
+            <div>
+              <div className="brand-title">منصة إدارة خدمات الكنيسة</div>
+              <div className="brand-sub">مدارس الأحد ومدرسة الشمامسة</div>
+            </div>
+          </div>
+          <button type="button" className="menu-btn" aria-label="القائمة" onClick={() => toggleMenu()}>☰</button>
+        </div>
       </header>
-      <aside role="note" className="no-print my-4 rounded-md border px-4 py-3 text-sm leading-7" style={{ borderColor: 'var(--accent)', background: 'var(--card)' }}>
-        {LOCAL_MODE_NOTICE}
-      </aside>
-      <main>{children}</main>
+      <div className="local-note">
+        <details>
+          <summary>نسخة محلية: البيانات على هذا الجهاز فقط (اضغط للتفاصيل)</summary>
+          <p className="mt-1">{LOCAL_MODE_NOTICE}</p>
+        </details>
+      </div>
+      <main className="app-main">{children}</main>
     </div>
   );
 }

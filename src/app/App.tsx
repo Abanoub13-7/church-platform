@@ -1,8 +1,9 @@
-import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { ROLE_CODES } from '../modules/identity/domain/roles.ts';
 import { AppProviders } from './AppProviders.tsx';
 import { AuthProvider, useAuth } from './AuthContext.tsx';
-import { AppShell } from './AppShell.tsx';
+import { AppShell, toggleMenu } from './AppShell.tsx';
 import { BackupPage } from './pages/BackupPage.tsx';
 import { AssignmentsPage } from './pages/AssignmentsPage.tsx';
 import { AccountRequestsPage } from './pages/AccountRequestsPage.tsx';
@@ -22,42 +23,65 @@ import { SundaySchoolFollowUpPage } from './pages/SundaySchoolFollowUpPage.tsx';
 import { DeaconsPage } from './pages/DeaconsPage.tsx';
 import { DeaconCodePage } from './pages/DeaconCodePage.tsx';
 
-/** روابط التنقل حسب الأدوار السارية (للعرض فقط؛ الصلاحية تُفرض في طبقة التطبيق من جديد). */
-function Nav({ roleCodes }: { roleCodes: string[] }) {
+/** روابط التنقل مجمّعة حسب الأدوار السارية (للعرض فقط؛ الصلاحية تُفرض في طبقة التطبيق من جديد). */
+function Nav({ roleCodes, fullName, onLogout }: { roleCodes: string[]; fullName: string; onLogout: () => void }) {
   const gm = roleCodes.includes(ROLE_CODES.CHURCH_GENERAL_MANAGER);
   const secretary = roleCodes.includes(ROLE_CODES.SUNDAY_SCHOOL_SECRETARY);
   const deaconsManager = roleCodes.includes(ROLE_CODES.DEACONS_SCHOOL_MANAGER);
   const deaconsStaff = deaconsManager || roleCodes.includes(ROLE_CODES.DEACONS_SCHOOL_DEPUTY);
   const servant = roleCodes.includes(ROLE_CODES.SUNDAY_SCHOOL_SERVANT) || roleCodes.includes(ROLE_CODES.DEACONS_SCHOOL_SERVANT);
-  const items: [string, string][] = [['/', 'الرئيسية']];
-  if (gm || secretary || servant) items.push(['/persons', 'الأشخاص'], ['/sunday-school', 'مدارس الأحد'], ['/sunday-school-meetings', 'الاجتماعات والحضور'], ['/sunday-school-followup', 'الافتقاد'], ['/sunday-school-reports', 'التقارير']);
-  if (gm || deaconsStaff) items.push(['/deacons', 'مدرسة الشمامسة']);
-  if (gm || secretary || deaconsManager) items.push(['/account-requests', 'طلبات الحسابات']);
-  if (gm || secretary) items.push(['/corrections', 'التصحيحات']);
-  if (gm) items.push(['/assignments', 'التكليفات والحسابات'], ['/merge', 'دمج الملفات'], ['/settings', 'الإعدادات'], ['/backup', 'النسخ الاحتياطي والاستعادة']);
-  items.push(['/status', 'حالة النظام']);
+  const groups: { title: string; items: [string, string][] }[] = [{ title: 'الرئيسية', items: [['/', 'الرئيسية']] }];
+  if (gm || secretary || servant) {
+    groups.push({
+      title: 'مدارس الأحد',
+      items: [['/persons', 'الأشخاص'], ['/sunday-school', 'مدارس الأحد'], ['/sunday-school-meetings', 'الاجتماعات والحضور'], ['/sunday-school-followup', 'الافتقاد'], ['/sunday-school-reports', 'التقارير']],
+    });
+  }
+  if (gm || deaconsStaff) groups.push({ title: 'مدرسة الشمامسة', items: [['/deacons', 'مدرسة الشمامسة']] });
+  const admin: [string, string][] = [];
+  if (gm || secretary || deaconsManager) admin.push(['/account-requests', 'طلبات الحسابات']);
+  if (gm || secretary) admin.push(['/corrections', 'التصحيحات']);
+  if (gm) admin.push(['/assignments', 'التكليفات والحسابات'], ['/merge', 'دمج الملفات'], ['/settings', 'الإعدادات'], ['/backup', 'النسخ الاحتياطي والاستعادة']);
+  if (admin.length) groups.push({ title: 'الإدارة', items: admin });
+  groups.push({ title: 'النظام', items: [['/status', 'حالة النظام']] });
   return (
-    <nav className="mb-4 flex flex-wrap gap-4 border-b pb-3 text-sm" style={{ borderColor: 'var(--line)' }}>
-      {items.map(([to, label]) => <Link key={to} to={to} className="underline">{label}</Link>)}
-    </nav>
+    <>
+      <div className="nav-overlay" onClick={() => toggleMenu(false)} />
+      <nav className="side-nav" aria-label="القائمة الرئيسية">
+        {groups.map((g) => (
+          <div key={g.title}>
+            {g.title !== 'الرئيسية' ? <div className="nav-group-title">{g.title}</div> : null}
+            {g.items.map(([to, label]) => (
+              <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'active' : '')} onClick={() => toggleMenu(false)}>{label}</NavLink>
+            ))}
+          </div>
+        ))}
+        <div className="nav-user">
+          <div className="mb-1">{fullName}</div>
+          <button type="button" className="w-full" onClick={onLogout}>تسجيل الخروج</button>
+        </div>
+      </nav>
+    </>
   );
 }
 
 function Gate() {
-  const { state } = useAuth();
+  const { state, logout } = useAuth();
   const { pathname } = useLocation();
-  if (pathname === '/deacon') return <DeaconCodePage />; // دخول الشماس بالكود: بلا حساب
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  if (pathname === '/deacon') return <div className="auth-card"><DeaconCodePage /></div>; // دخول الشماس بالكود: بلا حساب
   switch (state.phase) {
-    case 'checking': return <p>جارٍ التحميل…</p>;
-    case 'failed': return <p role="alert" className="text-red-700">{state.message}</p>;
-    case 'bootstrap': return <BootstrapPage />;
-    case 'login': return <LoginPage />;
+    case 'checking': return <p className="py-10 text-center opacity-70">جارٍ التحميل…</p>;
+    case 'failed': return <p role="alert">{state.message}</p>;
+    case 'bootstrap': return <div className="auth-card"><BootstrapPage /></div>;
+    case 'login': return <div className="auth-card"><LoginPage /></div>;
     case 'authenticated':
       // N2: كلمة مرور مؤقتة ← لا شيء غير تغييرها (والخدمات ترفض أي عملية أخرى أيضًا).
-      if (state.profile.mustChangePassword) return <ChangePasswordPage forced />;
+      if (state.profile.mustChangePassword) return <div className="auth-card"><ChangePasswordPage forced /></div>;
       return (
-        <>
-          <Nav roleCodes={state.profile.roles.map((r) => r.roleCode)} />
+        <div className="app-layout">
+          <Nav roleCodes={state.profile.roles.map((r) => r.roleCode)} fullName={state.profile.fullName} onLogout={() => void logout()} />
+          <div className="content">
           <Routes>
             <Route path="/persons" element={<PersonsPage />} />
             <Route path="/sunday-school" element={<SundaySchoolPage />} />
@@ -75,7 +99,8 @@ function Gate() {
             <Route path="/status" element={<StatusPage />} />
             <Route path="*" element={<HomePage />} />
           </Routes>
-        </>
+          </div>
+        </div>
       );
   }
 }
