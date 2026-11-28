@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #1f2a37;
+  --paper: #f7f3ec;
+  --card: #fffdf8;
+  --accent: #7a1f2b;
+  --line: #e3dccd;
+}
+html, body { background: var(--paper); color: var(--ink); font-family: "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif; }
+
+/* الطباعة / حفظ PDF: عربي RTL، بلا عناصر التنقل والأزرار، ورق A4. */
+@page { size: A4; margin: 15mm; }
+@media print {
+  html, body { background: #fff !important; }
+  .no-print, nav, aside, header button, button, select, input { display: none !important; }
+  .print-area { display: block; }
+  .print-area * { color: #000 !important; }
+}

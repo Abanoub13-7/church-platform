@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "jsx": "preserve" },
+  "include": ["src", "tests"],
+  "exclude": [
+    "src/app", "src/main.tsx", "src/vite-env.d.ts",
+    "src/infrastructure/database/indexeddb",
+    "src/config/compositionRoot.ts",
+    "tests/indexeddb"
+  ]
+}
